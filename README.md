@@ -1,27 +1,23 @@
-<p align="center">
-  <img src="web/public/marca.svg" width="88" alt="Nativus">
-</p>
+<p align="center"><img src="web/public/marca.svg" alt="Nativus" width="96" /></p>
 
-<h1 align="center">Nativus · Pediu. Chegou.</h1>
+# Nativus — Pediu. Chegou.
 
-<p align="center">
-  Plataforma de operação de delivery: pedidos, pagamentos, entregas, cardápio, estoque, relatórios e saúde do sistema, em tempo real.
-</p>
+[![Testes](https://github.com/yanpablo-dev/nativus/actions/workflows/testes.yml/badge.svg)](https://github.com/yanpablo-dev/nativus/actions/workflows/testes.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.13-3776AB?logo=python&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite&logoColor=white)
+![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 
-<p align="center">
-  <a href="https://github.com/yanpablo-dev/nativus/actions/workflows/testes.yml"><img src="https://github.com/yanpablo-dev/nativus/actions/workflows/testes.yml/badge.svg" alt="Testes"></a>
-  <img src="https://img.shields.io/badge/React-19-10B981" alt="React 19">
-  <img src="https://img.shields.io/badge/TypeScript-strict-065F46" alt="TypeScript">
-  <img src="https://img.shields.io/badge/Python-stdlib%20%2B%20SQLite-064E3B" alt="Python">
-  <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-A7F3D0" alt="MIT">
-</p>
+Plataforma de operação de delivery com vários restaurantes: pedidos, pagamentos, entregas, cardápio e estoque, com **atualização em tempo real**, **mapa de entregas** e um painel de **saúde do sistema** baseado só em medições reais.
 
-> Projeto de portfólio. Todos os dados das telas são **fictícios**, gerados pela base de demonstração.
+> Projeto de portfólio. Todos os dados de demonstração são fictícios.
 
 ## O problema
 Um delivery com vários restaurantes parceiros precisa acompanhar, ao mesmo tempo, a cozinha, os pagamentos, os entregadores e o estoque. Planilhas e grupos de mensagem não mostram o que está atrasado, qual pagamento foi recusado e por quê, ou quando um produto vai acabar.
 
-## O que o Nativus faz
+## O que faz
 - **Overview em tempo real:** vendas, pedidos, pedidos em andamento e ticket médio, comparados com o período anterior, além de gráficos de vendas (dia, semana, mês e ano), de pedidos e de formas de pagamento.
 - **Pedidos:** fluxo Pendente → Confirmado → Preparando → Saiu para entrega → Entregue, com busca, filtros, ordenação, paginação e detalhe com linha do tempo.
 - **Pagamentos:** PIX, cartão e dinheiro, com aprovação, recusa com motivo, estorno automático e histórico de cada transação.
@@ -32,15 +28,14 @@ Um delivery com vários restaurantes parceiros precisa acompanhar, ao mesmo temp
 - **Notificações ao vivo** por Server-Sent Events, busca global (Ctrl+K) e atalhos de teclado.
 
 ## Telas
-| Overview | Entregas |
-|---|---|
-| ![Overview](docs/overview.jpg) | ![Entregas](docs/entregas.jpg) |
-| **Pedidos** | **Pagamentos** |
-| ![Pedidos](docs/pedidos.jpg) | ![Pagamentos](docs/pagamentos.jpg) |
-| **Analytics** | **System Health** |
-| ![Analytics](docs/analytics.jpg) | ![Monitoramento](docs/monitoramento.jpg) |
+![Overview](docs/overview.jpg)
+![Pedidos](docs/pedidos.jpg)
+![Entregas e mapa da operação](docs/entregas.jpg)
+![Pagamentos](docs/pagamentos.jpg)
+![Analytics](docs/analytics.jpg)
+![Nativus System Health](docs/monitoramento.jpg)
 
-<p align="center"><img src="docs/celular.jpg" width="300" alt="Versão para celular"></p>
+<p align="center"><img src="docs/celular.jpg" width="300" alt="Versão para celular" /></p>
 
 ## Tecnologias
 - **Interface:** React 19, TypeScript (strict), Tailwind CSS v4, Recharts, Framer Motion, TanStack Query, Lucide e Vite.
