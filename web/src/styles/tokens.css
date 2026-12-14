@@ -1,0 +1,61 @@
+/* =====================================================================
+   NATIVUS 2.0 — Design tokens (única fonte de cor, raio, sombra e ritmo)
+   O Tailwind lê estes valores via @theme em index.css; os gráficos via lib/tema.ts.
+   ===================================================================== */
+:root {
+  /* Marca */
+  --nv-mint: #A7F3D0;        /* Verde Menta — destaques e interações */
+  --nv-mint-soft: #ECFDF5;   /* menta bem claro para fundos de item ativo */
+  --nv-mint-line: #D1FAE5;
+  --nv-green: #10B981;       /* Verde Principal */
+  --nv-green-dark: #065F46;  /* Verde Escuro — texto sobre menta */
+  --nv-forest: #064E3B;      /* Verde Floresta */
+
+  /* Superfícies */
+  --nv-bg: #F8FAFC;
+  --nv-card: #FFFFFF;
+  --nv-subtle: #F1F5F9;
+  --nv-border: #E2E8F0;
+  --nv-border-strong: #CBD5E1;
+
+  /* Texto */
+  --nv-text: #172B25;
+  --nv-muted: #64748B;
+  --nv-faint: #94A3B8;
+
+  /* Semânticas */
+  --nv-success: #10B981;  --nv-success-bg: #ECFDF5;
+  --nv-warning: #B45309;  --nv-warning-bg: #FEF3C7;  --nv-warning-dot: #F59E0B;
+  --nv-danger: #DC2626;   --nv-danger-bg: #FEF2F2;   --nv-danger-dot: #EF4444;
+  --nv-info: #0369A1;     --nv-info-bg: #E0F2FE;     --nv-info-dot: #0EA5E9;
+  --nv-violet: #6D28D9;   --nv-violet-bg: #EDE9FE;   --nv-violet-dot: #8B5CF6;
+  --nv-neutral: #475569;  --nv-neutral-bg: #F1F5F9;  --nv-neutral-dot: #94A3B8;
+
+  /* Gráficos */
+  --nv-chart-1: #10B981;
+  --nv-chart-2: #A7F3D0;
+  --nv-chart-3: #065F46;
+  --nv-chart-prev: #CBD5E1;
+  --nv-chart-grid: #EEF2F6;
+
+  /* Forma */
+  --nv-radius-sm: 10px;
+  --nv-radius: 12px;
+  --nv-radius-lg: 16px;
+  --nv-radius-xl: 22px;
+  --nv-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --nv-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --nv-shadow-md: 0 8px 24px -12px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --nv-shadow-mint: 0 10px 30px -12px rgba(16, 185, 129, 0.35);
+  --nv-shadow-float: 0 12px 32px -16px rgba(6, 78, 59, 0.22), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --nv-ring: 0 0 0 4px rgba(167, 243, 208, 0.6);
+
+  /* Fundo da aplicação: brilho menta suave no topo */
+  --nv-glow-1: rgba(167, 243, 208, 0.42);
+  --nv-glow-2: rgba(16, 185, 129, 0.10);
+
+  /* Destaque escuro (hero do Overview e navegação inferior) */
+  --nv-hero-from: #064E3B;
+  --nv-hero-to: #0B6B50;
+  --nv-font: "Plus Jakarta Sans Variable", "Segoe UI", system-ui, sans-serif;
+}
