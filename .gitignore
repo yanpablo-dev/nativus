@@ -1,0 +1,19 @@
+# Banco local (nunca versionar dados)
+dados/
+*.db
+*.db-wal
+*.db-shm
+
+# Node portátil e dependências
+runtime/
+web/node_modules/
+web/dist/
+web/*.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+
+# Sistema
+Thumbs.db
+.DS_Store
