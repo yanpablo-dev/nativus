@@ -1,77 +1,75 @@
 import type { ReactNode } from "react";
-import { motion } from "framer-motion";
 import clsx from "clsx";
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { dec, variacao } from "../../lib/format";
 import { Sparkline } from "./Sparkline";
 import { cor } from "../../lib/tema";
 
+/** Variação em relação ao período anterior, em texto: "+4,2%" verde, "−3,1%" vermelho. */
+export function Tendencia({ atual, anterior, inverso, sufixo }: { atual: number; anterior: number; inverso?: boolean; sufixo?: string }) {
+  const v = variacao(atual, anterior);
+  const dir = v === null ? (atual > 0 ? 1 : 0) : Math.abs(v) < 0.5 ? 0 : Math.sign(v);
+  const bom = dir === 0 ? null : (dir > 0) !== !!inverso;
+  const texto = v === null ? (atual > 0 ? "novo" : "0%") : `${v > 0 ? "+" : v < 0 ? "−" : ""}${dec(Math.abs(v), 1)}%`;
+  return (
+    <span title={`Período anterior: ${dec(anterior, 2)}`}
+      className={clsx("whitespace-nowrap text-[12px] font-medium num", bom === null ? "text-muted" : bom ? "text-green-dark" : "text-danger")}>
+      {dir > 0 ? "▲" : dir < 0 ? "▼" : "•"} {texto}{sufixo && <span className="font-normal text-faint"> {sufixo}</span>}
+    </span>
+  );
+}
+
 interface Props {
   rotulo: string;
   valor: ReactNode;
-  icone: ReactNode;
+  /** aceito por compatibilidade; indicadores não usam ícone */
+  icone?: ReactNode;
   atual?: number;
   anterior?: number;
   /** quando subir é ruim (ex.: cancelamentos) */
   inverso?: boolean;
-  comparacao?: string;
+  comparacao?: ReactNode;
   serie?: number[] | null;
   rodape?: ReactNode;
   indice?: number;
   carregando?: boolean;
   onClick?: () => void;
+  ativo?: boolean;
 }
 
-export function Tendencia({ atual, anterior, inverso }: { atual: number; anterior: number; inverso?: boolean }) {
-  const v = variacao(atual, anterior);
-  const dir = v === null ? (atual > 0 ? 1 : 0) : Math.abs(v) < 0.5 ? 0 : Math.sign(v);
-  const bom = dir === 0 ? null : (dir > 0) !== !!inverso;
-  const Icone = dir > 0 ? ArrowUpRight : dir < 0 ? ArrowDownRight : Minus;
+/**
+ * Indicador: rótulo, número, variação e linha de contexto.
+ * Fica dentro de um <MetricStrip>, que desenha as divisórias entre eles.
+ */
+export function MetricCard(p: Props) {
+  const temComparacao = p.atual !== undefined && p.anterior !== undefined;
+  const Tag = p.onClick ? "button" : "div";
   return (
-    <span
-      title={`Período anterior: ${dec(anterior, 2)}`}
-      className={clsx(
-        "inline-flex h-6 items-center gap-0.5 rounded-full px-2 text-[11.5px] font-bold num",
-        bom === null ? "bg-neutral-bg text-neutral" : bom ? "bg-success-bg text-green-dark" : "bg-danger-bg text-danger",
+    <Tag type={p.onClick ? "button" : undefined} onClick={p.onClick}
+      className={clsx("relative flex min-w-0 flex-col px-5 py-4 text-left",
+        p.onClick && "transition-colors hover:bg-[#F8F9F7]", p.ativo && "bg-mint-soft hover:bg-mint-soft")}>
+      {p.ativo && <span className="absolute inset-x-0 top-0 h-[2px] bg-green" />}
+      <p className="text-[12.5px] text-muted">{p.rotulo}</p>
+      {p.carregando ? (
+        <div className="skeleton mt-1.5 h-7 w-28 rounded" />
+      ) : (
+        <div className="mt-1 flex items-baseline gap-2.5">
+          <span className="text-[24px] font-semibold leading-8 tracking-[-0.01em] text-ink num">{p.valor}</span>
+          {temComparacao && <Tendencia atual={p.atual!} anterior={p.anterior!} inverso={p.inverso} />}
+        </div>
       )}
-    >
-      <Icone className="size-3.5" strokeWidth={2.6} />
-      {v === null ? (atual > 0 ? "novo" : "0%") : `${v > 0 ? "+" : ""}${dec(v, 1)}%`}
-    </span>
+      {p.comparacao && !p.carregando && <p className="mt-0.5 text-[12px] text-faint">{p.comparacao}</p>}
+      {p.serie ? <div className="mt-2 -mx-0.5"><Sparkline dados={p.serie} cor={p.inverso ? cor.perigo : undefined} /></div> : null}
+      {p.rodape && <div className="mt-3">{p.rodape}</div>}
+    </Tag>
   );
 }
 
-/** Card de indicador: ícone, número grande, comparação, tendência e minigráfico. */
-export function MetricCard(p: Props) {
-  const temComparacao = p.atual !== undefined && p.anterior !== undefined;
+/** Faixa de indicadores num único painel, separados por divisórias. */
+export function MetricStrip({ children, colunas = 4, className }: { children: ReactNode; colunas?: 2 | 3 | 4 | 5; className?: string }) {
+  const grade = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-2 xl:grid-cols-4", 5: "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" }[colunas];
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: (p.indice ?? 0) * 0.06, ease: [0.2, 0.8, 0.2, 1] }}
-      whileHover={{ y: -3 }}
-      onClick={p.onClick}
-      className={clsx(
-        "card group relative flex flex-col overflow-hidden p-5 transition-shadow duration-300 hover:border-mint-line hover:shadow-mint",
-        p.onClick && "cursor-pointer",
-      )}
-    >
-      <div className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full bg-mint/0 blur-2xl transition-colors duration-500 group-hover:bg-mint/40" />
-      <div className="flex items-start justify-between gap-3">
-        <div className="grid size-11 place-items-center rounded-lg bg-mint-soft text-green-dark ring-1 ring-mint-line [&_svg]:size-5">{p.icone}</div>
-        {temComparacao && !p.carregando && <Tendencia atual={p.atual!} anterior={p.anterior!} inverso={p.inverso} />}
-      </div>
-      <p className="mt-4 text-[13px] font-medium text-muted">{p.rotulo}</p>
-      {p.carregando ? (
-        <div className="skeleton mt-1.5 h-8 w-32 rounded-md" />
-      ) : (
-        <p className="mt-0.5 text-[28px] font-extrabold leading-tight tracking-tight text-ink num">{p.valor}</p>
-      )}
-      {p.comparacao && !p.carregando && <p className="mt-1 text-[12px] text-faint">{p.comparacao}</p>}
-      {p.serie !== undefined && (
-        <div className="-mx-1 mt-3">{p.serie ? <Sparkline dados={p.serie} cor={p.inverso ? cor.perigo : undefined} /> : null}</div>
-      )}
-      {p.rodape && <div className="mt-3 border-t border-line pt-3">{p.rodape}</div>}
-    </motion.article>
+    <div className={clsx("card overflow-hidden", className)}>
+      <div className={clsx("-mb-px -mr-px grid grid-cols-1 [&>*]:border-b [&>*]:border-r [&>*]:border-line", grade)}>{children}</div>
+    </div>
   );
 }

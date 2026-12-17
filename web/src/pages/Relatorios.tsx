@@ -1,12 +1,12 @@
-import { Bar, BarChart, CartesianGrid, ComposedChart, Area, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Ban, DollarSign, Download, FileSpreadsheet, Receipt, ShoppingBag, Timer } from "lucide-react";
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Download } from "lucide-react";
 import { useGraficos, useRestaurantes, useResumo } from "../lib/queries";
 import { usePeriodo } from "../lib/store";
 import { dataCurta, dec, moeda, moedaCurta, num } from "../lib/format";
-import { cor } from "../lib/tema";
+import { cor, tick } from "../lib/tema";
 import { PageHeader } from "../components/layout/Topbar";
-import { MetricCard } from "../components/ui/MetricCard";
-import { ChartCard, ChartTooltip, Legenda } from "../components/ui/ChartCard";
+import { MetricCard, MetricStrip } from "../components/ui/MetricCard";
+import { BarraProporcao, ChartCard, ChartTooltip, Legenda } from "../components/ui/ChartCard";
 import { PeriodSelect } from "../components/ui/PeriodSelect";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/Feedback";
@@ -20,68 +20,84 @@ export default function Relatorios() {
   const taxaCanc = k && k.pedidos.valor ? (k.cancelados.valor / k.pedidos.valor) * 100 : 0;
   const taxaAnt = k && k.pedidos.anterior ? (k.cancelados.anterior / k.pedidos.anterior) * 100 : 0;
   const baixar = (tipo: string) => { window.location.href = `/api/relatorios/${tipo}.csv?dias=${dias}`; };
+  const ranking = [...(rest?.itens ?? [])].sort((a, b) => b.receita - a.receita);
+  const totalRec = ranking.reduce((a, x) => a + x.receita, 0);
+  const maxProd = Math.max(1, ...(g?.top_produtos ?? []).map((p) => p.qtd));
 
   return (
-    <div>
-      <PageHeader titulo="Relatórios" descricao={`Resultado consolidado dos últimos ${dias} dias, com exportação para planilha.`}
+    <div className="space-y-6">
+      <PageHeader titulo="Relatórios" descricao={`Resultado consolidado dos últimos ${dias} dias, comparado com o período anterior.`}
         acoes={<><PeriodSelect />
           <Button variante="outline" icone={<Download />} onClick={() => baixar("pedidos")}>Pedidos (CSV)</Button>
-          <Button variante="outline" icone={<FileSpreadsheet />} onClick={() => baixar("pagamentos")}>Pagamentos (CSV)</Button></>} />
+          <Button variante="outline" icone={<Download />} onClick={() => baixar("pagamentos")}>Pagamentos (CSV)</Button></>} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <MetricCard indice={0} carregando={isLoading} rotulo="Receita" icone={<DollarSign />} valor={moeda(k?.receita.valor)} atual={k?.receita.valor} anterior={k?.receita.anterior} />
-        <MetricCard indice={1} carregando={isLoading} rotulo="Pedidos" icone={<ShoppingBag />} valor={num(k?.pedidos.valor)} atual={k?.pedidos.valor} anterior={k?.pedidos.anterior} />
-        <MetricCard indice={2} carregando={isLoading} rotulo="Ticket médio" icone={<Receipt />} valor={moeda(k?.ticket.valor)} atual={k?.ticket.valor} anterior={k?.ticket.anterior} />
-        <MetricCard indice={3} carregando={!g} rotulo="Tempo médio de entrega" icone={<Timer />} valor={g?.tempo_medio_min ? `${dec(g.tempo_medio_min)} min` : "—"} comparacao="do pedido à entrega" />
-        <MetricCard indice={4} carregando={isLoading} rotulo="Taxa de cancelamento" icone={<Ban />} valor={`${dec(taxaCanc)}%`} atual={taxaCanc} anterior={taxaAnt} inverso />
-      </div>
+      <MetricStrip colunas={5}>
+        <MetricCard carregando={isLoading} rotulo="Receita" valor={moeda(k?.receita.valor)} atual={k?.receita.valor} anterior={k?.receita.anterior} comparacao={k && `anterior: ${moeda(k.receita.anterior)}`} />
+        <MetricCard carregando={isLoading} rotulo="Pedidos" valor={num(k?.pedidos.valor)} atual={k?.pedidos.valor} anterior={k?.pedidos.anterior} comparacao={k && `anterior: ${num(k.pedidos.anterior)}`} />
+        <MetricCard carregando={isLoading} rotulo="Ticket médio" valor={moeda(k?.ticket.valor)} atual={k?.ticket.valor} anterior={k?.ticket.anterior} comparacao={k && `anterior: ${moeda(k.ticket.anterior)}`} />
+        <MetricCard carregando={!g} rotulo="Tempo médio de entrega" valor={g?.tempo_medio_min ? `${dec(g.tempo_medio_min)} min` : "—"} comparacao="do pedido à entrega" />
+        <MetricCard carregando={isLoading} rotulo="Taxa de cancelamento" valor={`${dec(taxaCanc)}%`} atual={taxaCanc} anterior={taxaAnt} inverso comparacao={`anterior: ${dec(taxaAnt)}%`} />
+      </MetricStrip>
 
-      <ChartCard className="mt-6" titulo="Receita e pedidos por dia" subtitulo="Área: receita aprovada · linha: quantidade de pedidos"
-        acoes={<Legenda itens={[{ rotulo: "Receita", cor: cor.principal }, { rotulo: "Pedidos", cor: cor.escuro }]} />}>
-        <div className="h-[300px]">
+      <ChartCard titulo="Receita e pedidos por dia" subtitulo="Linha: receita aprovada (eixo esquerdo) · barras: quantidade de pedidos (eixo direito)"
+        acoes={<Legenda itens={[{ rotulo: "Receita", cor: cor.principal }, { rotulo: "Pedidos", cor: cor.neutro }]} />}>
+        <div className="h-[280px]">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={g?.diaria} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={cor.principal} stopOpacity={0.28} /><stop offset="100%" stopColor={cor.menta} stopOpacity={0} /></linearGradient>
-              </defs>
+            <ComposedChart data={g?.diaria} margin={{ top: 6, right: 0, bottom: 0, left: 0 }}>
               <CartesianGrid stroke={cor.grade} vertical={false} />
-              <XAxis dataKey="dia" tickFormatter={dataCurta} tickLine={false} axisLine={false} tick={{ fill: cor.texto, fontSize: 11 }} minTickGap={18} dy={6} />
-              <YAxis yAxisId="r" tickFormatter={moedaCurta} tickLine={false} axisLine={false} tick={{ fill: cor.texto, fontSize: 11 }} width={64} />
-              <YAxis yAxisId="p" orientation="right" tickLine={false} axisLine={false} tick={{ fill: cor.texto, fontSize: 11 }} width={32} />
-              <Tooltip content={<ChartTooltip titulo={(l) => dataCurta(String(l))} formatar={(v, c) => (c === "receita" ? moeda(v) : num(v))} />} />
-              <Area yAxisId="r" type="monotone" dataKey="receita" name="Receita" stroke={cor.principal} strokeWidth={2.4} fill="url(#gr)" animationDuration={900} />
-              <Line yAxisId="p" type="monotone" dataKey="pedidos" name="Pedidos" stroke={cor.escuro} strokeWidth={1.6} dot={false} animationDuration={900} />
+              <XAxis dataKey="dia" tickFormatter={dataCurta} tickLine={false} axisLine={{ stroke: cor.grade }} tick={tick()} minTickGap={20} dy={4} />
+              <YAxis yAxisId="r" tickFormatter={moedaCurta} tickLine={false} axisLine={false} tick={tick()} width={62} />
+              <YAxis yAxisId="p" orientation="right" tickLine={false} axisLine={false} tick={tick()} width={32} allowDecimals={false} />
+              <Tooltip cursor={{ fill: "rgba(20,28,24,0.04)" }} content={<ChartTooltip titulo={(l) => dataCurta(String(l))} formatar={(v, c) => (c === "receita" ? moeda(v) : num(v))} />} />
+              <Bar yAxisId="p" dataKey="pedidos" name="Pedidos" fill={cor.neutro} fillOpacity={0.55} barSize={dias > 40 ? 4 : 10} isAnimationActive={false} />
+              <Line yAxisId="r" type="linear" dataKey="receita" name="Receita" stroke={cor.principal} strokeWidth={2} dot={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
       </ChartCard>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <ChartCard titulo="Ranking de restaurantes" subtitulo="Receita de pedidos entregues">
-          {!rest?.itens.length ? <EmptyState titulo="Sem restaurantes" /> : (
-            <ul className="space-y-3">
-              {[...rest.itens].sort((a, b) => b.receita - a.receita).map((x, i, arr) => (
-                <li key={x.id}>
-                  <div className="mb-1 flex justify-between text-[13px]"><span><b className="mr-2 text-faint num">{i + 1}</b><b className="font-semibold">{x.nome}</b></span><span className="font-semibold num">{moeda(x.receita)}</span></div>
-                  <div className="h-2 overflow-hidden rounded-full bg-subtle"><div className="h-full rounded-full bg-green" style={{ width: `${(x.receita / Math.max(1, arr[0].receita)) * 100}%` }} /></div>
-                  <p className="mt-0.5 text-[11.5px] text-muted num">{num(x.pedidos)} pedidos · {num(x.cancelados)} cancelados</p>
-                </li>
-              ))}
-            </ul>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <ChartCard titulo="Ranking de restaurantes" subtitulo="Receita de pedidos entregues" corpo="p-0">
+          {!ranking.length ? <EmptyState titulo="Sem restaurantes" /> : (
+            <table className="w-full text-[13px]">
+              <thead><tr className="border-b border-line bg-sidebar text-left text-[12px] text-muted">
+                <th className="w-10 py-2 pl-5 font-medium">#</th><th className="py-2 font-medium">Restaurante</th>
+                <th className="py-2 text-right font-medium">Pedidos</th><th className="py-2 pr-5 text-right font-medium">Receita</th>
+              </tr></thead>
+              <tbody className="divide-y divide-line">
+                {ranking.map((x, i) => (
+                  <tr key={x.id}>
+                    <td className="py-2.5 pl-5 text-faint num">{i + 1}</td>
+                    <td className="py-2.5 pr-4">
+                      <p className="font-medium">{x.nome}</p>
+                      <BarraProporcao valor={x.receita} maximo={Math.max(1, ranking[0].receita)} className="mt-1.5 max-w-[220px]" />
+                    </td>
+                    <td className="py-2.5 text-right num">{num(x.pedidos)}<p className="text-[12px] text-faint">{num(x.cancelados)} canc.</p></td>
+                    <td className="py-2.5 pr-5 text-right num"><span className="font-medium">{moeda(x.receita)}</span><p className="text-[12px] text-faint">{totalRec ? `${dec((x.receita / totalRec) * 100)}%` : "—"}</p></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </ChartCard>
-        <ChartCard titulo="Produtos mais vendidos" subtitulo="Unidades no período (exclui cancelados)">
+        <ChartCard titulo="Produtos mais vendidos" subtitulo="Unidades no período, sem cancelados" corpo="p-0">
           {!g?.top_produtos.length ? <EmptyState titulo="Sem vendas no período" /> : (
-            <div style={{ height: g.top_produtos.length * 38 + 10 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={g.top_produtos} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 0 }}>
-                  <XAxis type="number" hide />
-                  <YAxis type="category" dataKey="nome" width={150} tickLine={false} axisLine={false} tick={{ fill: cor.texto, fontSize: 12 }} />
-                  <Tooltip cursor={{ fill: "var(--nv-mint-soft)" }} content={<ChartTooltip formatar={num} />} />
-                  <Bar dataKey="qtd" name="Unidades" fill={cor.principal} radius={[0, 6, 6, 0]} barSize={16} animationDuration={800} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <table className="w-full text-[13px]">
+              <thead><tr className="border-b border-line bg-sidebar text-left text-[12px] text-muted">
+                <th className="py-2 pl-5 font-medium">Produto</th><th className="w-[38%] py-2 font-medium" />
+                <th className="py-2 text-right font-medium">Unidades</th><th className="py-2 pr-5 text-right font-medium">Valor</th>
+              </tr></thead>
+              <tbody className="divide-y divide-line">
+                {g.top_produtos.map((p) => (
+                  <tr key={p.nome}>
+                    <td className="py-2.5 pl-5 pr-3 font-medium">{p.nome}</td>
+                    <td className="py-2.5"><BarraProporcao valor={p.qtd} maximo={maxProd} /></td>
+                    <td className="py-2.5 text-right num">{num(p.qtd)}</td>
+                    <td className="py-2.5 pr-5 text-right text-muted num">{moeda(p.valor)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </ChartCard>
       </div>

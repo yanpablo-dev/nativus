@@ -1,61 +1,55 @@
 /* =====================================================================
-   NATIVUS 2.0 — Design tokens (única fonte de cor, raio, sombra e ritmo)
+   NATIVUS — Design tokens (única fonte de cor, raio, sombra e tipografia)
+   Base neutra; o verde da marca aparece só em ação primária, seleção e dados.
    O Tailwind lê estes valores via @theme em index.css; os gráficos via lib/tema.ts.
    ===================================================================== */
 :root {
   /* Marca */
-  --nv-mint: #A7F3D0;        /* Verde Menta — destaques e interações */
-  --nv-mint-soft: #ECFDF5;   /* menta bem claro para fundos de item ativo */
-  --nv-mint-line: #D1FAE5;
-  --nv-green: #10B981;       /* Verde Principal */
-  --nv-green-dark: #065F46;  /* Verde Escuro — texto sobre menta */
-  --nv-forest: #064E3B;      /* Verde Floresta */
+  --nv-green: #1B7A52;       /* verde da marca: botão primário, item ativo, série principal */
+  --nv-green-dark: #135C3D;  /* texto verde sobre fundo claro, hover do primário */
+  --nv-forest: #0E3B28;      /* marca em fundo escuro */
+  --nv-mint: #D3EBDF;        /* tinta clara: seleção forte */
+  --nv-mint-soft: #EEF6F2;   /* tinta muito clara: linha/opção selecionada */
+  --nv-mint-line: #BFDCCD;   /* borda de elemento selecionado */
 
-  /* Superfícies */
-  --nv-bg: #F8FAFC;
+  /* Superfícies (neutras, levemente quentes) */
+  --nv-bg: #F5F6F4;
   --nv-card: #FFFFFF;
-  --nv-subtle: #F1F5F9;
-  --nv-border: #E2E8F0;
-  --nv-border-strong: #CBD5E1;
+  --nv-subtle: #F0F1EE;
+  --nv-sidebar: #FAFAF8;
+  --nv-border: #E2E4DF;
+  --nv-border-strong: #C9CDC6;
 
   /* Texto */
-  --nv-text: #172B25;
-  --nv-muted: #64748B;
-  --nv-faint: #94A3B8;
+  --nv-text: #1A1F1C;
+  --nv-muted: #5D655F;
+  --nv-faint: #8A918B;
 
-  /* Semânticas */
-  --nv-success: #10B981;  --nv-success-bg: #ECFDF5;
-  --nv-warning: #B45309;  --nv-warning-bg: #FEF3C7;  --nv-warning-dot: #F59E0B;
-  --nv-danger: #DC2626;   --nv-danger-bg: #FEF2F2;   --nv-danger-dot: #EF4444;
-  --nv-info: #0369A1;     --nv-info-bg: #E0F2FE;     --nv-info-dot: #0EA5E9;
-  --nv-violet: #6D28D9;   --nv-violet-bg: #EDE9FE;   --nv-violet-dot: #8B5CF6;
-  --nv-neutral: #475569;  --nv-neutral-bg: #F1F5F9;  --nv-neutral-dot: #94A3B8;
+  /* Semânticas (dessaturadas, para não competir com os dados) */
+  --nv-success: #1B7A52;  --nv-success-bg: #EAF4EE;
+  --nv-warning: #9A5B0B;  --nv-warning-bg: #FBF1DF;  --nv-warning-dot: #D9922B;
+  --nv-danger: #B4362C;   --nv-danger-bg: #FBEDEB;   --nv-danger-dot: #D0574B;
+  --nv-info: #2D5E8C;     --nv-info-bg: #EAF1F8;     --nv-info-dot: #4F86B8;
+  --nv-violet: #5E4A8C;   --nv-violet-bg: #F0EDF7;   --nv-violet-dot: #8471B3;
+  --nv-neutral: #545B56;  --nv-neutral-bg: #F0F1EE;  --nv-neutral-dot: #A1A8A2;
 
   /* Gráficos */
-  --nv-chart-1: #10B981;
-  --nv-chart-2: #A7F3D0;
-  --nv-chart-3: #065F46;
-  --nv-chart-prev: #CBD5E1;
-  --nv-chart-grid: #EEF2F6;
+  --nv-chart-1: #1B7A52;
+  --nv-chart-2: #9FCDB5;
+  --nv-chart-3: #0E3B28;
+  --nv-chart-neutral: #BCC2BB;
+  --nv-chart-prev: #AEB4AD;
+  --nv-chart-grid: #ECEEEA;
 
   /* Forma */
-  --nv-radius-sm: 10px;
-  --nv-radius: 12px;
-  --nv-radius-lg: 16px;
-  --nv-radius-xl: 22px;
-  --nv-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --nv-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
-  --nv-shadow-md: 0 8px 24px -12px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.05);
-  --nv-shadow-mint: 0 10px 30px -12px rgba(16, 185, 129, 0.35);
-  --nv-shadow-float: 0 12px 32px -16px rgba(6, 78, 59, 0.22), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --nv-ring: 0 0 0 4px rgba(167, 243, 208, 0.6);
+  --nv-radius-sm: 4px;
+  --nv-radius: 6px;
+  --nv-radius-lg: 8px;
+  --nv-radius-xl: 10px;
+  --nv-shadow-xs: 0 1px 0 rgba(20, 28, 24, 0.04);
+  --nv-shadow-sm: 0 1px 2px rgba(20, 28, 24, 0.06);
+  --nv-shadow-md: 0 12px 32px -12px rgba(20, 28, 24, 0.22), 0 2px 6px rgba(20, 28, 24, 0.06);
+  --nv-ring: 0 0 0 3px rgba(27, 122, 82, 0.22);
 
-  /* Fundo da aplicação: brilho menta suave no topo */
-  --nv-glow-1: rgba(167, 243, 208, 0.42);
-  --nv-glow-2: rgba(16, 185, 129, 0.10);
-
-  /* Destaque escuro (hero do Overview e navegação inferior) */
-  --nv-hero-from: #064E3B;
-  --nv-hero-to: #0B6B50;
-  --nv-font: "Plus Jakarta Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --nv-font: "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
 }

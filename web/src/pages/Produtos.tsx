@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Package, Pencil, Plus, Store } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { api } from "../lib/api";
 import { useAcao, useProdutos, useRestaurantes } from "../lib/queries";
 import { usePeriodo } from "../lib/store";
@@ -9,7 +9,7 @@ import type { Produto } from "../lib/types";
 import { PageHeader } from "../components/layout/Topbar";
 import { ChartCard } from "../components/ui/ChartCard";
 import { DataTable, type Coluna } from "../components/ui/DataTable";
-import { Field, FilterDropdown, SearchInput, Switch } from "../components/ui/Controls";
+import { Field, FilterDropdown, LinhaOpcao, SearchInput, Switch } from "../components/ui/Controls";
 import { Button, IconButton } from "../components/ui/Button";
 import { Modal } from "../components/ui/Modal";
 import { Badge } from "../components/ui/StatusBadge";
@@ -36,9 +36,10 @@ function Editor({ p, fechar }: { p: Partial<Produto> | null; fechar: () => void 
         <Field rotulo="Preço (R$)"><input className="input" inputMode="decimal" value={f.preco} onChange={(e) => setF({ ...f, preco: e.target.value })} placeholder="0,00" /></Field>
         <Field rotulo="Estoque mínimo" dica="Abaixo disso vira alerta."><input className="input" inputMode="numeric" value={f.estoque_minimo} onChange={(e) => setF({ ...f, estoque_minimo: e.target.value })} /></Field>
         {!p?.id && <Field rotulo="Estoque inicial"><input className="input" inputMode="numeric" value={f.estoque_inicial} onChange={(e) => setF({ ...f, estoque_inicial: e.target.value })} /></Field>}
-        <div className="flex items-center justify-between rounded-lg border border-line p-3 sm:col-span-2">
-          <div><p className="font-semibold">Disponível para venda</p><p className="text-[12px] text-muted">Inativo não aparece no Novo pedido.</p></div>
-          <Switch ligado={f.ativo} onChange={(ativo) => setF({ ...f, ativo })} rotulo="Disponível" />
+        <div className="sm:col-span-2">
+          <LinhaOpcao titulo="Disponível para venda" descricao="Inativo não aparece no Novo pedido.">
+            <Switch ligado={f.ativo} onChange={(ativo) => setF({ ...f, ativo })} rotulo="Disponível" />
+          </LinhaOpcao>
         </div>
       </div>
     </Modal>
@@ -56,34 +57,29 @@ export default function Produtos() {
 
   const colunas: Coluna<Produto>[] = [
     { chave: "nome", titulo: "Produto", principal: true,
-      render: (p) => (
-        <div className="flex items-center gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-mint-soft text-green-dark"><Package className="size-4" /></span>
-          <div className="min-w-0"><p className="truncate font-semibold">{p.nome}</p><p className="text-[12px] text-muted">{p.categoria}</p></div>
-        </div>
-      ) },
-    { chave: "restaurante", titulo: "Restaurante", oculta: "md", render: (p) => p.restaurante },
-    { chave: "preco", titulo: "Preço", alinhar: "right", render: (p) => <span className="font-semibold num">{moeda(p.preco)}</span> },
-    { chave: "vendidos", titulo: `Vendidos (${dias}d)`, alinhar: "right", render: (p) => <span className="num">{num(p.vendidos)}</span> },
-    { chave: "faturado", titulo: "Faturado", alinhar: "right", oculta: "lg", render: (p) => <span className="num">{moeda(p.faturado)}</span> },
-    { chave: "estoque", titulo: "Estoque", alinhar: "right",
-      render: (p) => <span className={p.situacao === "ok" ? "num" : "font-bold text-warning num"}>{num(p.estoque)}</span> },
+      render: (p) => <div className="min-w-0"><p className="truncate font-medium">{p.nome}</p><p className="text-[12px] text-muted">{p.categoria}</p></div> },
+    { chave: "restaurante", titulo: "Restaurante", oculta: "md", render: (p) => <span className="text-muted">{p.restaurante}</span> },
     { chave: "ativo", titulo: "Situação", render: (p) => p.ativo && p.restaurante_ativo ? <Badge tom="success">Ativo</Badge> : <Badge tom="neutral">{p.ativo ? "Restaurante pausado" : "Inativo"}</Badge> },
-    { chave: "acoes", titulo: "", alinhar: "right", render: (p) => <IconButton rotulo={`Editar ${p.nome}`} onClick={() => setEditando(p)}><Pencil /></IconButton> },
+    { chave: "preco", titulo: "Preço", alinhar: "right", render: (p) => <span className="num">{moeda(p.preco)}</span> },
+    { chave: "vendidos", titulo: `Vendidos (${dias} d)`, alinhar: "right", render: (p) => <span className="num">{num(p.vendidos)}</span> },
+    { chave: "faturado", titulo: "Faturado", alinhar: "right", oculta: "lg", render: (p) => <span className="font-medium num">{moeda(p.faturado)}</span> },
+    { chave: "estoque", titulo: "Estoque", alinhar: "right",
+      render: (p) => <span className={p.situacao === "ok" ? "num" : p.situacao === "zerado" ? "font-medium text-danger num" : "font-medium text-warning num"}>{num(p.estoque)}</span> },
+    { chave: "acoes", titulo: "", alinhar: "right", largura: "48px", render: (p) => <IconButton rotulo={`Editar ${p.nome}`} onClick={(e) => { e.stopPropagation(); setEditando(p); }}><Pencil /></IconButton> },
   ];
 
   return (
     <div>
-      <PageHeader titulo="Produtos" descricao="Cardápio de todos os restaurantes, com preço e desempenho de venda."
+      <PageHeader titulo="Produtos" descricao={`Cardápio de todos os restaurantes, com preço e venda dos últimos ${dias} dias.`}
         acoes={<Button icone={<Plus />} onClick={() => setEditando({})}>Novo produto</Button>} />
-      <ChartCard corpo="p-0" titulo={`${num(data?.itens.length ?? 0)} produtos`} subtitulo={`Vendas dos últimos ${dias} dias`}
+      <ChartCard corpo="p-0" titulo={<>{num(data?.itens.length ?? 0)} <span className="font-normal text-muted">produtos</span></>}
         acoes={<>
-          <FilterDropdown rotulo="Restaurante" icone={<Store />} valor={rest} onChange={setRest}
+          <FilterDropdown rotulo="Restaurante" valor={rest} onChange={setRest}
             opcoes={[{ valor: "", rotulo: "Todos" }, ...(restaurantes?.itens ?? []).map((r) => ({ valor: String(r.id), rotulo: r.nome }))]} />
           <SearchInput valor={busca} onChange={setBusca} placeholder="Nome ou categoria" className="w-full sm:w-60" />
         </>}>
         <DataTable colunas={colunas} linhas={data?.itens} chave={(p) => p.id} carregando={isLoading || isFetching} erro={error} tentar={refetch}
-          onLinha={setEditando} vazio={{ titulo: "Nenhum produto", texto: "Cadastre o primeiro item do cardápio.", icone: <Package /> }} />
+          onLinha={setEditando} vazio={{ titulo: "Nenhum produto", texto: "Cadastre o primeiro item do cardápio." }} />
       </ChartCard>
       <Editor p={editando} fechar={() => setEditando(null)} />
     </div>

@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
-import { Dock } from "./Dock";
+import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { CommandPalette } from "./CommandPalette";
 import { Toaster } from "../ui/Toaster";
@@ -39,30 +38,35 @@ function Atalhos({ abrirBusca }: { abrirBusca: () => void }) {
   return null;
 }
 
+function Estrutura({ conexao }: { conexao: EstadoConexao }) {
+  const [busca, setBusca] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const { novoPedido } = useAcoesPedido();
+  const loc = useLocation();
+  useEffect(() => { window.scrollTo({ top: 0 }); setMenu(false); }, [loc.pathname]);
+
+  return (
+    <>
+      <Sidebar conexao={conexao} aberto={menu} fechar={() => setMenu(false)} />
+      <div className="flex min-h-screen flex-col lg:pl-[232px]">
+        <Topbar abrirBusca={() => setBusca(true)} abrirMenu={() => setMenu(true)} novoPedido={novoPedido} />
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-7">
+          <Outlet />
+        </main>
+      </div>
+      <CommandPalette aberto={busca} fechar={() => setBusca(false)} />
+      <Atalhos abrirBusca={() => setBusca(true)} />
+      <Toaster />
+    </>
+  );
+}
+
 export function AppLayout() {
   const conexao = useTempoReal();
-  const [busca, setBusca] = useState(false);
-  const loc = useLocation();
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [loc.pathname]);
-
   return (
     <ConexaoCtx.Provider value={conexao}>
       <AcoesPedidoProvider>
-        <div className="flex min-h-screen flex-col">
-          <Topbar conexao={conexao} abrirBusca={() => setBusca(true)} />
-          <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 pb-36 pt-7 sm:px-6 md:pb-32 lg:px-8 lg:pt-9">
-            <AnimatePresence mode="wait">
-              <motion.div key={loc.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}>
-                <Outlet />
-              </motion.div>
-            </AnimatePresence>
-          </main>
-        </div>
-        <Dock />
-        <CommandPalette aberto={busca} fechar={() => setBusca(false)} />
-        <Atalhos abrirBusca={() => setBusca(true)} />
-        <Toaster />
+        <Estrutura conexao={conexao} />
       </AcoesPedidoProvider>
     </ConexaoCtx.Provider>
   );

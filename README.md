@@ -83,7 +83,7 @@ api/            regras de negócio, consultas, banco, eventos, métricas de saú
 server.py       servidor HTTP: rotas da API, SSE e arquivos da interface
 tests/          testes da API (unittest)
 web/src/
-  components/   ui (MetricCard, DataTable, Modal...), layout (Topbar, Dock), gráficos, pedidos, entregas
+  components/   ui (MetricCard, DataTable, Modal...), layout (Sidebar, Topbar), gráficos, pedidos, entregas
   pages/        uma página por item do menu
   lib/          cliente da API, hooks do TanStack Query, tempo real, formatação
   styles/       tokens.css (design system) e index.css

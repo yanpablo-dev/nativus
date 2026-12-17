@@ -1,20 +1,19 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowRight, Bike, CheckCircle2, Clock3, Pencil, Plus, Timer, Truck, UserPlus, Users } from "lucide-react";
+import { ArrowRight, Pencil, UserPlus } from "lucide-react";
 import { api } from "../lib/api";
 import { useAcao, useEntregas } from "../lib/queries";
 import { dataHora, dec, hora, minutosDesde, moeda, num } from "../lib/format";
 import { STATUS_PEDIDO } from "../lib/status";
-import { cor } from "../lib/tema";
+import { cor, tick } from "../lib/tema";
 import type { Entregador, Pedido, StatusPedido } from "../lib/types";
 import { PageHeader } from "../components/layout/Topbar";
-import { MetricCard } from "../components/ui/MetricCard";
+import { MetricCard, MetricStrip } from "../components/ui/MetricCard";
 import { ChartCard, ChartTooltip } from "../components/ui/ChartCard";
-import { Badge, StatusBadge } from "../components/ui/StatusBadge";
 import { Button, IconButton } from "../components/ui/Button";
 import { DataTable, type Coluna } from "../components/ui/DataTable";
-import { Field, Pagination, Switch } from "../components/ui/Controls";
+import { Field, LinhaOpcao, Pagination, Switch } from "../components/ui/Controls";
 import { Modal } from "../components/ui/Modal";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../components/ui/Feedback";
 import { MapaEntregas } from "../components/entregas/MapaEntregas";
@@ -22,6 +21,7 @@ import { useAcoesPedido } from "../components/pedidos/AcoesPedido";
 
 const VEICULOS = ["Moto", "Bicicleta", "Carro", "A pé"];
 const COLUNAS: StatusPedido[] = ["novo", "confirmado", "preparo", "em_rota"];
+const SITUACAO = { disponivel: { rotulo: "Disponível", ponto: "bg-green" }, em_entrega: { rotulo: "Em entrega", ponto: "bg-info-dot" }, offline: { rotulo: "Fora de turno", ponto: "bg-neutral-dot" } } as const;
 
 function Cronometro({ desde, limite }: { desde: string; limite: number }) {
   const [, setT] = useState(0);
@@ -29,14 +29,11 @@ function Cronometro({ desde, limite }: { desde: string; limite: number }) {
   const m = minutosDesde(desde);
   const atraso = m > limite;
   return (
-    <div>
-      <div className="flex items-center justify-between text-[11.5px]">
-        <span className={clsx("font-bold num", atraso ? "text-danger" : "text-muted")}>{m} min</span>
-        <span className="text-faint">meta {limite} min</span>
+    <div className="flex items-center gap-2">
+      <div className="h-1 flex-1 overflow-hidden rounded-full bg-subtle">
+        <div className={clsx("h-full rounded-full", atraso ? "bg-danger-dot" : "bg-green")} style={{ width: `${Math.min(100, (m / limite) * 100)}%` }} />
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-subtle">
-        <div className={clsx("h-full rounded-full transition-all duration-700", atraso ? "bg-danger-dot" : "bg-green")} style={{ width: `${Math.min(100, (m / limite) * 100)}%` }} />
-      </div>
+      <span className={clsx("w-12 text-right text-[12px] num", atraso ? "font-medium text-danger" : "text-muted")}>{m} min</span>
     </div>
   );
 }
@@ -52,17 +49,13 @@ function EditorEntregador({ e, fechar }: { e: Partial<Entregador> | null; fechar
         <Field rotulo="Nome"><input className="input" value={f.nome} onChange={(x) => setF({ ...f, nome: x.target.value })} autoFocus /></Field>
         <Field rotulo="Telefone"><input className="input" value={f.telefone} onChange={(x) => setF({ ...f, telefone: x.target.value })} placeholder="(11) 90000-0000" /></Field>
         <Field rotulo="Veículo">
-          <div className="flex flex-wrap gap-2">
-            {VEICULOS.map((v) => (
-              <button key={v} type="button" onClick={() => setF({ ...f, veiculo: v })}
-                className={clsx("h-9 rounded-full border px-3.5 text-[12.5px] font-semibold", f.veiculo === v ? "border-mint-line bg-mint-soft text-green-dark" : "border-line text-muted")}>{v}</button>
-            ))}
-          </div>
+          <select className="input" value={f.veiculo} onChange={(x) => setF({ ...f, veiculo: x.target.value })}>
+            {VEICULOS.map((v) => <option key={v}>{v}</option>)}
+          </select>
         </Field>
-        <div className="flex items-center justify-between rounded-lg border border-line p-3">
-          <div><p className="font-semibold">Em turno</p><p className="text-[12px] text-muted">Fora de turno não recebe pedidos.</p></div>
+        <LinhaOpcao titulo="Em turno" descricao="Fora de turno não recebe pedidos.">
           <Switch ligado={f.ativo} onChange={(ativo) => setF({ ...f, ativo })} rotulo="Em turno" />
-        </div>
+        </LinhaOpcao>
       </div>
     </Modal>
   );
@@ -77,145 +70,141 @@ export default function Entregas() {
     (_, e) => `${e.nome} ${e.ativo ? "saiu do" : "entrou em"} turno`);
 
   if (error) return <div className="card"><ErrorState erro={error} tentar={refetch} /></div>;
-  if (isLoading || !d) return <LoadingSkeleton linhas={6} altura="h-28" />;
+  if (isLoading || !d) return <LoadingSkeleton linhas={6} altura="h-24" />;
 
   const emRota = d.ativos.filter((p) => p.status === "em_rota").length;
   const disponiveis = d.entregadores.filter((e) => e.status === "disponivel").length;
   const emTurno = d.entregadores.filter((e) => e.ativo).length;
 
   const colHist: Coluna<Pedido>[] = [
-    { chave: "id", titulo: "Pedido", principal: true, render: (p) => <span className="font-bold text-green-dark num">#{p.id}</span> },
-    { chave: "cliente", titulo: "Cliente", render: (p) => <div><p className="font-semibold">{p.cliente}</p><p className="text-[12px] text-muted">{p.bairro}</p></div> },
+    { chave: "id", titulo: "Pedido", principal: true, render: (p) => <span className="font-medium num">#{p.id}</span> },
+    { chave: "cliente", titulo: "Cliente", render: (p) => <div><p className="font-medium">{p.cliente}</p><p className="text-[12px] text-muted">{p.bairro}</p></div> },
     { chave: "entregador", titulo: "Entregador", render: (p) => p.entregador ?? "—" },
-    { chave: "rota", titulo: "Tempo total", oculta: "md", render: (p) => <span className="num">{p.entregue_em ? Math.round((new Date(p.entregue_em.replace(" ", "T")).getTime() - new Date(p.criado_em.replace(" ", "T")).getTime()) / 60000) : "—"} min</span> },
+    { chave: "rota", titulo: "Tempo total", alinhar: "right", oculta: "md", render: (p) => <span className="num">{p.entregue_em ? Math.round((new Date(p.entregue_em.replace(" ", "T")).getTime() - new Date(p.criado_em.replace(" ", "T")).getTime()) / 60000) : "—"} min</span> },
     { chave: "entregue_em", titulo: "Entregue em", oculta: "lg", render: (p) => <span className="text-muted num">{dataHora(p.entregue_em)}</span> },
-    { chave: "total", titulo: "Valor", alinhar: "right", render: (p) => <span className="font-bold num">{moeda(p.total)}</span> },
+    { chave: "total", titulo: "Valor", alinhar: "right", render: (p) => <span className="font-medium num">{moeda(p.total)}</span> },
   ];
 
   return (
-    <div>
-      <PageHeader titulo="Entregas" descricao="Painel de logística: cozinha, rotas, entregadores e histórico."
+    <div className="space-y-6">
+      <PageHeader titulo="Entregas" descricao="Cozinha, rotas, entregadores e histórico, atualizados em tempo real."
         acoes={<Button variante="outline" icone={<UserPlus />} onClick={() => setEditando({})}>Novo entregador</Button>} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard indice={0} rotulo="Entregas em andamento" icone={<Truck />} valor={num(emRota)} comparacao={`${num(d.ativos.length - emRota)} ainda na cozinha`} />
-        <MetricCard indice={1} rotulo="Entregas concluídas hoje" icone={<CheckCircle2 />} valor={num(d.concluidas_hoje)} comparacao="desde 00h" />
-        <MetricCard indice={2} rotulo="Entregadores disponíveis" icone={<Users />} valor={`${num(disponiveis)} / ${num(emTurno)}`} comparacao={`${num(d.entregadores.length)} cadastrados · ${num(emTurno)} em turno`} />
-        <MetricCard indice={3} rotulo="Tempo médio de entrega" icone={<Timer />} valor={d.tempo_medio_min ? `${dec(d.tempo_medio_min)} min` : "—"} comparacao={`do pedido à entrega · 7 dias · meta ${d.tempo_previsto_min} min`} />
-      </div>
+      <MetricStrip>
+        <MetricCard rotulo="Em rota agora" valor={num(emRota)} comparacao={`${num(d.ativos.length - emRota)} ainda na cozinha`} />
+        <MetricCard rotulo="Concluídas hoje" valor={num(d.concluidas_hoje)} comparacao="desde 00h" />
+        <MetricCard rotulo="Entregadores disponíveis" valor={<>{num(disponiveis)}<span className="text-[15px] font-normal text-faint"> / {num(emTurno)}</span></>} comparacao={`${num(d.entregadores.length)} cadastrados · ${num(emTurno)} em turno`} />
+        <MetricCard rotulo="Tempo médio de entrega" valor={d.tempo_medio_min ? `${dec(d.tempo_medio_min)} min` : "—"} comparacao={`pedido até entrega · 7 dias · meta ${d.tempo_previsto_min} min`} />
+      </MetricStrip>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-3">
-        <ChartCard className="xl:col-span-2" titulo="Mapa da operação" subtitulo={`${emRota} entregador(es) em rota agora`} indice={0}>
+      <ChartCard titulo="Fila operacional" subtitulo="Pedidos ativos por etapa · tempo desde o recebimento" corpo="p-0">
+        <div className="grid divide-y divide-line md:grid-cols-4 md:divide-x md:divide-y-0">
+          {COLUNAS.map((s) => {
+            const lista = d.ativos.filter((p) => p.status === s);
+            return (
+              <section key={s} className="min-w-0">
+                <header className="flex items-center justify-between border-b border-line bg-sidebar px-4 py-2">
+                  <span className="text-[12.5px] font-medium">{STATUS_PEDIDO[s].rotulo}</span>
+                  <span className="text-[12.5px] text-muted num">{lista.length}</span>
+                </header>
+                <ul className="max-h-[420px] divide-y divide-line overflow-y-auto">
+                  {!lista.length && <li className="px-4 py-6 text-center text-[12.5px] text-faint">Nenhum pedido</li>}
+                  {lista.map((p) => (
+                    <li key={p.id} className="px-4 py-3">
+                      <button onClick={() => acoes.abrirPedido(p.id)} className="block w-full text-left">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-[13px] font-medium"><span className="num">#{p.id}</span> · {p.cliente}</span>
+                          <span className="text-[11.5px] text-faint num">{hora(p.criado_em)}</span>
+                        </div>
+                        <p className="truncate text-[12px] text-muted">{p.restaurante} → {p.bairro}</p>
+                      </button>
+                      <div className="mt-2"><Cronometro desde={p.criado_em} limite={d.tempo_previsto_min} /></div>
+                      <div className="mt-2 flex items-center gap-1.5">
+                        {p.status !== "novo" ? (
+                          <button onClick={() => acoes.escolherEntregador(p)} className={clsx("h-7 min-w-0 flex-1 truncate rounded-md border px-2 text-left text-[12px]",
+                            p.entregador ? "border-line text-ink hover:bg-subtle" : "border-dashed border-warning-dot text-warning hover:bg-warning-bg")}>
+                            {p.entregador ?? "Definir entregador"}
+                          </button>
+                        ) : <span className="flex-1 text-[12px] text-muted num">{moeda(p.total)}</span>}
+                        <Button tamanho="sm" className="h-7" onClick={() => acoes.avancar(p)} title={STATUS_PEDIDO[p.status].acao}>
+                          Avançar <ArrowRight />
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      </ChartCard>
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <ChartCard className="xl:col-span-2" titulo="Mapa da operação" subtitulo={`${emRota} entregador(es) em rota agora`}>
           <MapaEntregas dados={d} />
         </ChartCard>
-        <ChartCard titulo="Entregadores" subtitulo="Status em tempo real" corpo="px-2 pb-3" indice={1}>
-          {!d.entregadores.length && <EmptyState icone={<Bike />} titulo="Nenhum entregador" texto="Cadastre a equipe para despachar pedidos." acao={<Button tamanho="sm" icone={<Plus />} onClick={() => setEditando({})}>Cadastrar</Button>} />}
-          <ul className="space-y-1">
-            {d.entregadores.map((e) => (
-              <li key={e.id} className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-subtle">
-                <span className={clsx("relative grid size-9 place-items-center rounded-full text-[13px] font-bold", e.ativo ? "bg-mint-soft text-green-dark" : "bg-subtle text-faint")}>
-                  {e.nome[0]}
-                  <span className={clsx("absolute -bottom-0.5 -right-0.5 size-3 rounded-full ring-2 ring-card", { disponivel: "bg-green", em_entrega: "bg-info-dot", offline: "bg-neutral-dot" }[e.status ?? "offline"])} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{e.nome} <span className="font-normal text-muted">· {e.veiculo}</span></p>
-                  <p className="text-[11.5px] text-muted">
-                    {e.status === "em_entrega" ? <button className="font-semibold text-info hover:underline" onClick={() => e.pedido_atual && acoes.abrirPedido(e.pedido_atual)}>Pedido #{e.pedido_atual}</button>
-                      : e.status === "disponivel" ? "Disponível" : "Fora de turno"}
-                    {" · "}{num(e.entregas_hoje)} hoje{e.tempo_rota_min ? ` · ${dec(e.tempo_rota_min)} min/rota` : ""}
-                  </p>
-                </div>
-                <Switch ligado={!!e.ativo} onChange={() => turno.mutate(e)} rotulo={`${e.nome} em turno`} />
-                <IconButton rotulo={`Editar ${e.nome}`} onClick={() => setEditando(e)} className="size-8"><Pencil /></IconButton>
-              </li>
-            ))}
+        <ChartCard titulo="Entregadores" subtitulo={`${num(emTurno)} em turno`} corpo="p-0">
+          {!d.entregadores.length && <EmptyState titulo="Nenhum entregador" texto="Cadastre a equipe para despachar pedidos." acao={<Button tamanho="sm" onClick={() => setEditando({})}>Cadastrar entregador</Button>} />}
+          <ul className="divide-y divide-line">
+            {d.entregadores.map((e) => {
+              const s = SITUACAO[e.status ?? "offline"];
+              return (
+                <li key={e.id} className="flex items-center gap-3 px-5 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium">{e.nome} <span className="font-normal text-muted">· {e.veiculo}</span></p>
+                    <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-muted">
+                      {e.status === "em_entrega" && e.pedido_atual
+                        ? <button className="text-info hover:underline" onClick={() => acoes.abrirPedido(e.pedido_atual!)}>Em entrega · pedido #{e.pedido_atual}</button>
+                        : <span className="inline-flex items-center gap-1.5"><span className={clsx("size-1.5 rounded-full", s.ponto)} />{s.rotulo}</span>}
+                      <span className="num">· {num(e.entregas_hoje)} hoje{e.tempo_rota_min ? ` · ${dec(e.tempo_rota_min)} min/rota` : ""}</span>
+                    </p>
+                  </div>
+                  <Switch ligado={!!e.ativo} onChange={() => turno.mutate(e)} rotulo={`${e.nome} em turno`} />
+                  <IconButton rotulo={`Editar ${e.nome}`} onClick={() => setEditando(e)}><Pencil /></IconButton>
+                </li>
+              );
+            })}
           </ul>
         </ChartCard>
       </div>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-3">
-        <ChartCard className="xl:col-span-3" titulo="Fila operacional" subtitulo="Pedidos ativos por etapa · cronômetro desde o recebimento" corpo="px-5 pb-5" indice={2}>
-          <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 md:grid md:grid-cols-4 md:overflow-visible">
-            {COLUNAS.map((s) => {
-              const lista = d.ativos.filter((p) => p.status === s);
-              return (
-                <section key={s} className="min-w-[240px] snap-start rounded-lg bg-subtle/70 p-2.5 md:min-w-0">
-                  <header className="mb-2 flex items-center justify-between px-1">
-                    <StatusBadge tipo="pedido" status={s} />
-                    <span className="text-[12px] font-bold text-muted num">{lista.length}</span>
-                  </header>
-                  <div className="space-y-2">
-                    {!lista.length && <p className="px-1 py-6 text-center text-[12px] text-faint">Vazio</p>}
-                    {lista.map((p) => (
-                      <article key={p.id} className="rounded-md border border-line bg-card p-3 shadow-xs transition-shadow hover:shadow-md">
-                        <button onClick={() => acoes.abrirPedido(p.id)} className="block w-full text-left">
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-green-dark num">#{p.id}</span>
-                            <span className="text-[11px] text-faint">{hora(p.criado_em)}</span>
-                          </div>
-                          <p className="truncate text-[13px] font-semibold">{p.cliente}</p>
-                          <p className="truncate text-[11.5px] text-muted">{p.restaurante} → {p.bairro}</p>
-                        </button>
-                        <div className="my-2"><Cronometro desde={p.criado_em} limite={d.tempo_previsto_min} /></div>
-                        <div className="flex items-center gap-1.5">
-                          {p.status !== "novo" && (
-                            <button onClick={() => acoes.escolherEntregador(p)} className={clsx("inline-flex h-7 min-w-0 flex-1 items-center gap-1 truncate rounded-md border px-2 text-[11.5px] font-semibold",
-                              p.entregador ? "border-line text-ink" : "border-dashed border-warning-dot text-warning")}>
-                              <Bike className="size-3.5 shrink-0" /><span className="truncate">{p.entregador ?? "Entregador"}</span>
-                            </button>
-                          )}
-                          {p.status === "novo" && <span className="flex-1 text-[11.5px] text-muted">{moeda(p.total)}</span>}
-                          <Button tamanho="sm" className="h-7 px-2" onClick={() => acoes.avancar(p)} aria-label={STATUS_PEDIDO[p.status].acao} title={STATUS_PEDIDO[p.status].acao}>
-                            <ArrowRight />
-                          </Button>
-                        </div>
-                      </article>
-                    ))}
+      <div className="grid items-start gap-6 md:grid-cols-2">
+        <ChartCard titulo="Aguardando entregador" subtitulo="Confirmados ou em preparo sem entregador" corpo="p-0">
+          {!d.aguardando_entregador.length ? <EmptyState titulo="Tudo atribuído" texto="Nenhum pedido aguardando entregador." /> : (
+            <ul className="divide-y divide-line">
+              {d.aguardando_entregador.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 px-5 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium"><span className="num">#{p.id}</span> · {p.cliente}</p>
+                    <p className="text-[12px] text-muted"><span className="num">{minutosDesde(p.criado_em)} min</span> · {p.bairro}</p>
                   </div>
-                </section>
-              );
-            })}
-          </div>
+                  <Button tamanho="sm" variante="outline" onClick={() => acoes.escolherEntregador(p)}>Atribuir</Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </ChartCard>
-
-        <div className="grid items-start gap-4 md:grid-cols-2 xl:col-span-3">
-          <ChartCard titulo="Aguardando entregador" subtitulo="Confirmados ou em preparo sem entregador" corpo="px-2 pb-3" indice={3}>
-            {!d.aguardando_entregador.length ? <EmptyState icone={<CheckCircle2 />} titulo="Tudo atribuído" texto="Nenhum pedido aguardando entregador." /> : (
-              <ul className="space-y-1">
-                {d.aguardando_entregador.map((p) => (
-                  <li key={p.id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-subtle">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold"><span className="text-green-dark num">#{p.id}</span> · {p.cliente}</p>
-                      <p className="flex items-center gap-1 text-[11.5px] text-muted"><Clock3 className="size-3" />{minutosDesde(p.criado_em)} min · {p.bairro}</p>
-                    </div>
-                    <Button tamanho="sm" variante="secondary" icone={<Bike />} onClick={() => acoes.escolherEntregador(p)}>Atribuir</Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ChartCard>
-          <ChartCard titulo="Distribuição de entregas" subtitulo="Por bairro · últimos 7 dias" indice={4}>
-            {!d.distribuicao.length ? <EmptyState titulo="Sem entregas na semana" /> : (
-              <div style={{ height: Math.max(160, d.distribuicao.length * 30) }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={d.distribuicao} layout="vertical" margin={{ top: 0, right: 12, bottom: 0, left: 0 }}>
-                    <CartesianGrid stroke={cor.grade} horizontal={false} />
-                    <XAxis type="number" hide allowDecimals={false} />
-                    <YAxis type="category" dataKey="bairro" width={110} tickLine={false} axisLine={false} tick={{ fill: cor.texto, fontSize: 11.5 }} />
-                    <Tooltip cursor={{ fill: "var(--nv-mint-soft)" }} content={<ChartTooltip formatar={num} />} />
-                    <Bar dataKey="qtd" name="Entregas" fill={cor.principal} radius={[0, 5, 5, 0]} barSize={14} animationDuration={800} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </ChartCard>
-        </div>
+        <ChartCard titulo="Entregas por bairro" subtitulo="Últimos 7 dias">
+          {!d.distribuicao.length ? <EmptyState titulo="Sem entregas na semana" /> : (
+            <div style={{ height: Math.max(150, d.distribuicao.length * 28) }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={d.distribuicao} layout="vertical" margin={{ top: 0, right: 28, bottom: 0, left: 0 }}>
+                  <CartesianGrid stroke={cor.grade} horizontal={false} />
+                  <XAxis type="number" hide allowDecimals={false} />
+                  <YAxis type="category" dataKey="bairro" width={110} tickLine={false} axisLine={false} tick={{ ...tick(), fill: "var(--nv-muted)", fontSize: 12 }} />
+                  <Tooltip cursor={{ fill: "rgba(20,28,24,0.04)" }} content={<ChartTooltip formatar={num} />} />
+                  <Bar dataKey="qtd" name="Entregas" fill={cor.principal} radius={[0, 2, 2, 0]} barSize={12} isAnimationActive={false}
+                    label={{ position: "right", fill: "var(--nv-muted)", fontSize: 11 }} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartCard>
       </div>
 
-      <ChartCard className="mt-6" corpo="p-0" titulo="Histórico de entregas" subtitulo={`${num(d.historico.total)} entregas concluídas`} indice={5}
-        acoes={<Badge tom="success">{num(d.concluidas_hoje)} hoje</Badge>}>
+      <ChartCard corpo="p-0" titulo="Histórico de entregas" subtitulo={`${num(d.historico.total)} entregas concluídas · ${num(d.concluidas_hoje)} hoje`}>
         <DataTable colunas={colHist} linhas={d.historico.itens} chave={(p) => p.id} onLinha={(p) => acoes.abrirPedido(p.id)}
-          vazio={{ titulo: "Nenhuma entrega concluída ainda", icone: <Truck /> }}
+          vazio={{ titulo: "Nenhuma entrega concluída ainda" }}
           rodape={d.historico.total > 0 && <Pagination total={d.historico.total} pagina={d.historico.pagina} limite={d.historico.limite} onChange={setPagina} />} />
       </ChartCard>
 

@@ -6,7 +6,6 @@ import type { Pedido } from "../../lib/types";
 import { moeda } from "../../lib/format";
 import { ConfirmationModal, Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
-import { Field } from "../ui/Controls";
 import { DetalhePedido } from "./DetalhePedido";
 import { NovoPedido } from "./NovoPedido";
 
@@ -90,17 +89,17 @@ export function AcoesPedidoProvider({ children }: { children: ReactNode }) {
           </Button>
         </>}>
         {disponiveis.length ? (
-          <div className="grid gap-2">
+          <div className="divide-y divide-line overflow-hidden rounded-md border border-line">
             {disponiveis.map((e) => (
-              <label key={e.id} className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 transition-colors ${nomeEntregador === e.nome ? "border-mint-line bg-mint-soft" : "border-line hover:bg-subtle"}`}>
+              <label key={e.id} className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-[13px] transition-colors ${nomeEntregador === e.nome ? "bg-mint-soft" : "hover:bg-sidebar"}`}>
                 <input type="radio" name="entregador" className="accent-[var(--nv-green)]" checked={nomeEntregador === e.nome} onChange={() => setNomeEntregador(e.nome)} />
-                <span className="font-semibold">{e.nome}</span>
+                <span className="font-medium">{e.nome}</span>
                 <span className="ml-auto text-[12px] text-muted">{e.veiculo}</span>
               </label>
             ))}
           </div>
         ) : (
-          <Field rotulo="Nenhum entregador em turno" dica="Cadastre ou coloque um entregador em turno na página Entregas."><span /></Field>
+          <p className="text-[13px] text-muted"><b className="font-medium text-ink">Nenhum entregador em turno.</b> Cadastre ou coloque um entregador em turno na página Entregas.</p>
         )}
       </Modal>
     </Ctx.Provider>

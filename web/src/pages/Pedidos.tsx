@@ -24,16 +24,17 @@ export default function Pedidos() {
 
   return (
     <div>
-      <PageHeader titulo="Pedidos" descricao="Busque, filtre, ordene e movimente os pedidos pelo fluxo Pendente → Entregue."
+      <PageHeader titulo="Pedidos" descricao="Busque, filtre e movimente os pedidos pelo fluxo Pendente → Confirmado → Em preparo → Em rota → Entregue."
         acoes={<>
           <Button variante="outline" icone={<Download />} onClick={() => { window.location.href = `/api/relatorios/pedidos.csv?dias=${dias}`; }}>
-            Exportar {dias} dias
+            Exportar CSV ({dias} dias)
           </Button>
           <Button icone={<Plus />} onClick={novoPedido}>Novo pedido</Button>
         </>} />
-      <ChartCard corpo="p-0" titulo="Todos os pedidos" subtitulo="Clique na linha para abrir o pedido · seta verde avança a etapa">
+      <ChartCard corpo="p-0 pt-4">
         <TabelaPedidos completo limite={15} buscaInicial={params.get("busca") ?? ""} />
       </ChartCard>
+      <p className="mt-3 text-[12px] text-faint">Clique na linha para abrir o pedido. A seta avança para a próxima etapa; o X cancela.</p>
     </div>
   );
 }

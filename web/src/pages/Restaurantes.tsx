@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import clsx from "clsx";
-import { ChefHat, MapPin, Package, Pencil, Plus, Store } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Pencil, Plus } from "lucide-react";
 import { api } from "../lib/api";
 import { useAcao, useRestaurantes } from "../lib/queries";
 import { usePeriodo } from "../lib/store";
@@ -9,12 +8,12 @@ import { dec, moeda, num } from "../lib/format";
 import type { Restaurante } from "../lib/types";
 import { PageHeader } from "../components/layout/Topbar";
 import { Button, IconButton } from "../components/ui/Button";
-import { Field, Switch } from "../components/ui/Controls";
+import { Field, LinhaOpcao, Switch } from "../components/ui/Controls";
 import { Modal } from "../components/ui/Modal";
 import { Badge } from "../components/ui/StatusBadge";
+import { BarraProporcao, ChartCard } from "../components/ui/ChartCard";
+import { DataTable, type Coluna } from "../components/ui/DataTable";
 import { PeriodSelect } from "../components/ui/PeriodSelect";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../components/ui/Feedback";
-import { useNavigate } from "react-router-dom";
 
 function Editor({ r, fechar }: { r: Partial<Restaurante> | null; fechar: () => void }) {
   const [f, setF] = useState({ nome: "", categoria: "", bairro: "", ativo: true });
@@ -27,10 +26,9 @@ function Editor({ r, fechar }: { r: Partial<Restaurante> | null; fechar: () => v
         <Field rotulo="Nome"><input className="input" autoFocus value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
         <Field rotulo="Categoria"><input className="input" value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })} placeholder="Ex.: Açaí, Pokes, Lanches" /></Field>
         <Field rotulo="Bairro" dica="Usado para posicionar o restaurante no mapa de entregas."><input className="input" value={f.bairro} onChange={(e) => setF({ ...f, bairro: e.target.value })} /></Field>
-        <div className="flex items-center justify-between rounded-lg border border-line p-3">
-          <div><p className="font-semibold">Recebendo pedidos</p><p className="text-[12px] text-muted">Desativado some do Novo pedido.</p></div>
+        <LinhaOpcao titulo="Recebendo pedidos" descricao="Desativado, some do Novo pedido.">
           <Switch ligado={f.ativo} onChange={(ativo) => setF({ ...f, ativo })} rotulo="Recebendo pedidos" />
-        </div>
+        </LinhaOpcao>
       </div>
     </Modal>
   );
@@ -41,45 +39,40 @@ export default function Restaurantes() {
   const { data, isLoading, error, refetch } = useRestaurantes(dias);
   const [editando, setEditando] = useState<Partial<Restaurante> | null>(null);
   const nav = useNavigate();
-  const lista = data?.itens ?? [];
+  const lista = [...(data?.itens ?? [])].sort((a, b) => b.receita - a.receita);
+  const total = lista.reduce((a, r) => a + r.receita, 0);
   const maior = Math.max(1, ...lista.map((r) => r.receita));
+
+  const colunas: Coluna<Restaurante>[] = [
+    { chave: "nome", titulo: "Restaurante", principal: true,
+      render: (r) => <div className="min-w-0"><p className="truncate font-medium">{r.nome}</p><p className="truncate text-[12px] text-muted">{r.categoria || "Sem categoria"} · {r.bairro || "—"}</p></div> },
+    { chave: "ativo", titulo: "Situação", render: (r) => r.ativo ? <Badge tom="success">Recebendo pedidos</Badge> : <Badge tom="neutral">Pausado</Badge> },
+    { chave: "produtos", titulo: "Produtos", alinhar: "right", oculta: "md",
+      render: (r) => <button onClick={(e) => { e.stopPropagation(); nav(`/produtos?restaurante=${r.id}`); }} className="text-green-dark hover:underline num">{num(r.produtos)}</button> },
+    { chave: "pedidos", titulo: "Pedidos", alinhar: "right", render: (r) => <span className="num">{num(r.pedidos)}</span> },
+    { chave: "cancelados", titulo: "Cancelamentos", alinhar: "right", oculta: "lg",
+      render: (r) => <span className="num">{num(r.cancelados)} <span className="text-faint">({dec(r.pedidos ? (r.cancelados / r.pedidos) * 100 : 0)}%)</span></span> },
+    { chave: "preparo", titulo: "Preparo médio", alinhar: "right", oculta: "lg", render: (r) => <span className="num">{r.preparo_min ? `${dec(r.preparo_min)} min` : "—"}</span> },
+    { chave: "receita", titulo: "Receita entregue", alinhar: "right", largura: "200px",
+      render: (r) => (
+        <div className="ml-auto max-w-[180px]">
+          <div className="flex justify-between gap-3"><span className="text-[12px] text-faint num">{total ? `${dec((r.receita / total) * 100)}%` : ""}</span><span className="font-medium num">{moeda(r.receita)}</span></div>
+          <BarraProporcao valor={r.receita} maximo={maior} className="mt-1" />
+        </div>
+      ) },
+    { chave: "acoes", titulo: "", alinhar: "right", largura: "48px",
+      render: (r) => <IconButton rotulo={`Editar ${r.nome}`} onClick={(e) => { e.stopPropagation(); setEditando(r); }}><Pencil /></IconButton> },
+  ];
 
   return (
     <div>
       <PageHeader titulo="Restaurantes" descricao={`Parceiros e desempenho nos últimos ${dias} dias.`}
         acoes={<><PeriodSelect /><Button icone={<Plus />} onClick={() => setEditando({})}>Novo restaurante</Button></>} />
-      {error ? <div className="card"><ErrorState erro={error} tentar={refetch} /></div> : isLoading ? <LoadingSkeleton linhas={3} altura="h-40" /> : !lista.length ? (
-        <div className="card"><EmptyState icone={<Store />} titulo="Nenhum restaurante" acao={<Button icone={<Plus />} onClick={() => setEditando({})}>Cadastrar</Button>} /></div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {lista.map((r, i) => (
-            <motion.article key={r.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} whileHover={{ y: -3 }}
-              className={clsx("card p-5 transition-shadow hover:shadow-mint", !r.ativo && "opacity-70")}>
-              <header className="flex items-start gap-3">
-                <span className="grid size-11 place-items-center rounded-lg bg-mint-soft text-green-dark"><Store className="size-5" /></span>
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-[15px] font-bold">{r.nome}</h3>
-                  <p className="flex items-center gap-1 text-[12px] text-muted"><MapPin className="size-3" />{r.bairro || "—"} · {r.categoria || "Sem categoria"}</p>
-                </div>
-                <IconButton rotulo={`Editar ${r.nome}`} onClick={() => setEditando(r)} className="size-8"><Pencil /></IconButton>
-              </header>
-              <div className="mt-4 flex items-center gap-2">
-                {r.ativo ? <Badge tom="success">Recebendo pedidos</Badge> : <Badge tom="neutral">Pausado</Badge>}
-                <button onClick={() => nav(`/produtos?restaurante=${r.id}`)} className="inline-flex items-center gap-1 text-[12px] font-semibold text-green-dark hover:underline"><Package className="size-3.5" />{r.produtos} produtos</button>
-              </div>
-              <dl className="mt-4 grid grid-cols-2 gap-3 text-[12.5px]">
-                <div><dt className="text-muted">Receita entregue</dt><dd className="text-[17px] font-extrabold num">{moeda(r.receita)}</dd></div>
-                <div><dt className="text-muted">Pedidos</dt><dd className="text-[17px] font-extrabold num">{num(r.pedidos)}</dd></div>
-                <div><dt className="text-muted">Cancelamentos</dt><dd className="font-semibold num">{num(r.cancelados)} <span className="font-normal text-muted">({dec(r.pedidos ? (r.cancelados / r.pedidos) * 100 : 0)}%)</span></dd></div>
-                <div><dt className="flex items-center gap-1 text-muted"><ChefHat className="size-3" />Preparo médio</dt><dd className="font-semibold num">{r.preparo_min ? `${dec(r.preparo_min)} min` : "—"}</dd></div>
-              </dl>
-              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-subtle" title="Participação na receita">
-                <motion.div className="h-full rounded-full bg-green" initial={{ width: 0 }} animate={{ width: `${(r.receita / maior) * 100}%` }} transition={{ duration: 0.8, delay: 0.2 }} />
-              </div>
-            </motion.article>
-          ))}
-        </div>
-      )}
+      <ChartCard corpo="p-0" titulo={<>{num(lista.length)} <span className="font-normal text-muted">restaurantes · {num(lista.filter((r) => r.ativo).length)} recebendo pedidos</span></>}
+        subtitulo="Ordenados por receita de pedidos entregues">
+        <DataTable colunas={colunas} linhas={isLoading ? undefined : lista} chave={(r) => r.id} carregando={isLoading} erro={error} tentar={refetch}
+          onLinha={setEditando} vazio={{ titulo: "Nenhum restaurante cadastrado", texto: "Use “Novo restaurante” para cadastrar o primeiro parceiro." }} />
+      </ChartCard>
       <Editor r={editando} fechar={() => setEditando(null)} />
     </div>
   );
